@@ -51,6 +51,14 @@ details.card summary{cursor:pointer;font:700 17px "IBM Plex Sans KR",sans-serif}
 .label{position:absolute;transform:translate(-50%,-50%);font:700 13px "Noto Sans KR",sans-serif;color:var(--ink);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap;pointer-events:none;text-align:center;line-height:1.2}
 .label small{display:block;font-weight:500;font-size:11px;color:var(--mute)}
 .me{width:18px;height:18px;border-radius:50%;background:#2b7bff;border:3px solid #fff;box-shadow:0 0 0 2px rgba(43,123,255,.35)}
+.chk{display:inline-block;font-size:12px;border-radius:999px;padding:2px 8px;margin-top:6px;background:#e3efe8;color:var(--g9)}
+.chk.old{background:#fdf1c7;color:var(--yink)}.chk.rep{background:#dcebfb;color:#123e6b}.chk.gone{background:#e4e7e5;color:#45504a}
+.dot.gone{background:#9aa79f}
+.hits{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.hit{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:10px 12px;font-size:14px}
+.hit b{font:700 15px "IBM Plex Sans KR",sans-serif}
+.v{font-weight:700}.v.bin{color:var(--g5)}.v.bag{color:#7a5a00}.v.big{color:var(--red)}.v.chk2,.v.elec{color:#123e6b}
+.alt li{margin-bottom:6px;font-size:14px}
 .msg{position:absolute;inset:auto 12px 12px 12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;z-index:5}
 @media(max-width:820px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,58%) minmax(0,42%)}#panel{border-left:0;border-top:1px solid var(--line)}.list{max-height:none}header{gap:8px}h1{font-size:19px}}
 @media(max-width:420px){.guide{grid-template-columns:minmax(0,1fr)}}
@@ -85,6 +93,58 @@ const GUIDE={
  src:'서울시 분리배출 기준(2025.8), 노원구청 안내. 세부 기준은 구 조례마다 조금씩 달라요.'};
 const guideCard=open=>`<details class="card"${open?' open':''}><summary>넣어도 되는 것 · 안 되는 것</summary><div class="guide"><div class="yes"><h4>수거함에 넣어요</h4><ul>${GUIDE.yes.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="no"><h4>넣으면 안 돼요</h4><ul>${GUIDE.no.map(([a,b])=>`<li>${a} <span>→ ${b}</span></li>`).join('')}</ul></div></div><p class="meta" style="margin:10px 0 0">${GUIDE.tips}</p><p class="note" style="margin-top:6px">출처: ${GUIDE.src}</p></details>`;
 
+const ym=d=>d?d.slice(0,7).replace('-','.'):'';
+const TODAY=new Date();
+function chk(b){
+  const d=b[7]||(cur&&cur.base)||'',st=b[8]||'';
+  if(st==='gone')return `<span class="chk gone">없어졌다는 제보 있음 (${esc(d)}) · 다음 갱신 때 확인</span>`;
+  if(st==='report')return `<span class="chk rep">주민 제보로 확인 ${esc(d)}</span>`;
+  if(!d)return '';
+  const old=d.length>=7&&(TODAY-new Date(d.length===7?d+'-01':d))/864e5>365;
+  return `<span class="chk${old?' old':''}">구청 자료 ${esc(ym(d))} 기준${old?' · 1년 넘은 자료':''}</span>`;
+}
+const naver=q=>'https://search.naver.com/search.naver?query='+encodeURIComponent(q);
+const V={bin:'의류수거함에 넣어요',bag:'종량제봉투에 버려요',big:'대형폐기물로 신고해요',chk2:'구마다 달라요',elec:'소형 폐가전으로 버려요'};
+const ITEMS=[
+ [['옷','헌옷','티셔츠','바지','청바지','치마','원피스','셔츠','블라우스','니트','스웨터','맨투맨','후드','코트','패딩','점퍼','자켓','재킷','정장','한복','교복','운동복','잠옷','아동복'],'bin','깨끗하고 마른 상태로 봉투에 담아 넣어요. 상태가 좋으면 기부도 좋아요.'],
+ [['신발','운동화','구두','부츠','샌들','슬리퍼'],'bin','짝을 맞춰 묶어서 넣어요. 밑창이 떨어지거나 낡은 신발은 종량제봉투로 버려요.'],
+ [['가방','백팩','책가방','핸드백','에코백','지갑'],'bin','안을 비우고 넣어요. 찢어지거나 낡은 가방은 종량제봉투로 버려요.'],
+ [['모자','목도리','스카프','장갑','넥타이','벨트','손수건'],'bin','깨끗한 것만 넣어요.'],
+ [['담요','얇은 이불','홑이불','이불커버','여름이불','침대커버','시트','수건','타월'],'bin','깨끗하고 얇은 것만 넣어요. 해진 수건은 종량제봉투로 버려요.'],
+ [['커튼','카펫','러그','블라인드천'],'chk2','받아주는 구도 있고 안 받는 구도 있어요. 구청 안내를 확인해주세요.'],
+ [['솜이불','두꺼운 이불','이불','극세사이불','요','이불솜','토퍼','차렵이불','구스이불','오리털이불'],'big','솜이 든 두꺼운 이불은 재활용이 어려워 수거함에 넣으면 안 돼요. 구청에 대형폐기물로 신고해요.'],
+ [['쿠션','소파쿠션'],'big','서울시 기준은 대형폐기물이에요. 작은 쿠션은 종량제봉투를 허용하는 구도 있어요.'],
+ [['매트리스','장판','돗자리','천막','텐트','캠핑매트','요가매트'],'big','부피가 커서 대형폐기물로 신고해요.'],
+ [['캐리어','여행가방','바퀴 달린 가방','바퀴가방'],'big','바퀴 달린 가방은 수거함에 넣으면 안 돼요. 작으면 종량제봉투, 크면 대형폐기물로 버려요.'],
+ [['베개','방석','목베개'],'bag','속이 솜이나 메밀이라 재활용이 안 돼요. 종량제봉투로 버려요.'],
+ [['속옷','팬티','브라','브래지어','런닝','내복'],'bag','위생 문제로 재사용이 안 돼서 종량제봉투로 버려요.'],
+ [['양말','스타킹'],'bag','재사용이 어려워 대부분의 구에서 종량제봉투로 버리라고 안내해요.'],
+ [['인형','봉제인형','애착인형'],'bag','솜이 들어 있어 수거함에 넣으면 안 돼요. 종량제봉투에 안 들어가는 큰 인형은 대형폐기물로 신고해요.'],
+ [['해진 옷','찢어진 옷','젖은 옷','기름 묻은 옷','오염된 옷','걸레'],'bag','재사용이 안 되는 옷은 수거함에 넣으면 선별 비용만 늘어요. 종량제봉투로 버려요.'],
+ [['실내화','털슬리퍼','덧신'],'bag','종량제봉투로 버려요.'],
+ [['전기장판','전기요','전기담요','온열매트'],'elec','전선이 있어 수거함이나 일반 대형폐기물이 아니에요. 소형 폐가전 수거함이나 폐가전 무상방문수거를 이용해요. 구청 안내를 확인해주세요.']];
+function lookup(q){
+  q=q.replace(/\s+/g,' ').trim();if(!q)return [];
+  const n=q.replace(/\s/g,'');const out=[];
+  ITEMS.forEach(([names,v,note])=>{const hit=names.find(x=>{const k=x.replace(/\s/g,'');return k===n||(n.length>=2&&k.includes(n))||(k.length>=2&&n.includes(k))});if(hit)out.push({name:hit,v,note,exact:hit.replace(/\s/g,'')===n})});
+  const ex=out.filter(x=>x.exact);if(ex.length)return ex;out.sort((a,b)=>b.name.length-a.name.length);return out.slice(0,3);
+}
+function whereCard(){
+  return `<div class="card"><h3>이거 어디에 버려?</h3><p class="meta" style="margin:0">솜이불, 패딩, 인형처럼 헷갈리는 걸 입력해보세요.</p><input type="search" id="wq" placeholder="예: 솜이불" style="margin-top:8px" autocomplete="off"><div class="hits" id="whits"></div></div>`;
+}
+function bindWhere(){
+  const i=$('#wq'),box=$('#whits');if(!i)return;
+  const gu=cur?cur.name:'서울';
+  const draw=()=>{const q=i.value.trim();if(!q){box.innerHTML='';return}
+    const r=lookup(q);
+    box.innerHTML=r.length?r.map(x=>`<div class="hit"><b>${esc(x.name)}</b> → <span class="v ${x.v}">${V[x.v]}</span><div class="meta">${esc(x.note)}</div>${x.v==='big'?`<div class="row" style="margin-top:6px"><a class="btn" href="${esc(naver(gu+' 대형폐기물 배출 신고'))}" target="_blank" rel="noopener">${esc(gu)} 대형폐기물 신고 찾기</a></div>`:''}${x.v==='elec'?`<div class="row" style="margin-top:6px"><a class="btn" href="${esc(naver(gu+' 소형 폐가전 배출'))}" target="_blank" rel="noopener">${esc(gu)} 폐가전 배출 찾기</a></div>`:''}${x.v==='chk2'?`<div class="row" style="margin-top:6px"><a class="btn" href="${esc(naver(gu+' '+x.name+' 버리는 법'))}" target="_blank" rel="noopener">${esc(gu)} 기준 찾아보기</a></div>`:''}</div>`).join('')
+    :`<div class="hit">아직 목록에 없는 물건이에요.<div class="row" style="margin-top:6px"><a class="btn" href="${esc(naver(gu+' '+q+' 버리는 법'))}" target="_blank" rel="noopener">${esc(gu)} ${esc(q)} 버리는 법 찾기</a></div></div>`};
+  i.oninput=draw;
+}
+const altCard=()=>`<details class="card"><summary>수거함 말고 다른 방법</summary><ul class="alt" style="margin:10px 0 0;padding-left:18px">
+<li><b>상태 좋은 옷은 기부</b>: <a href="https://www.beautifulstore.org" target="_blank" rel="noopener">아름다운가게</a>, <a href="https://www.goodwillstore.org" target="_blank" rel="noopener">굿윌스토어</a>, <a href="https://www.otcan.org" target="_blank" rel="noopener">옷캔</a>은 매장이나 택배로 받고, 앞의 두 곳은 방문수거도 해요(지역·양에 따라 안 될 수 있어요). 기부금 영수증을 받으면 연말정산 때 15% 세액공제를 받아요.</li>
+<li><b>양이 많으면 헌옷 방문매입</b>: 무게를 달아 값을 쳐주는 업체가 많아요. 최소 수량과 받는 품목은 업체마다 달라요.</li>
+<li><b>솜이불·쿠션·큰 인형</b>: 수거함 대신 구청 대형폐기물 신고나 종량제봉투로 버려요. 위의 "이거 어디에 버려?"에서 찾아보세요.</li></ul><p class="note" style="margin-top:6px">기부처 정보는 각 단체 홈페이지에서 최신 조건을 확인해주세요.</p></details>`;
 function formUrl({id='',type='',addr='',memo=''}){
   const F=C.FORM||{};if(!F.url)return '';
   const e=F.entries||{},p=new URLSearchParams({usp:'pp_url'});
@@ -96,7 +156,7 @@ function formUrl({id='',type='',addr='',memo=''}){
 }
 
 const dotImg=(fill,size)=>new kakao.maps.MarkerImage('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><circle cx="${size/2}" cy="${size/2}" r="${size/2-2}" fill="${fill}" stroke="#fff" stroke-width="2"/></svg>`),new kakao.maps.Size(size,size),{offset:new kakao.maps.Point(size/2,size/2)});
-let IMG,IMG_SEL;
+let IMG,IMG_SEL,IMG_GONE;
 
 function colorFor(c,max){if(!c)return '#e4e7e5';const t=Math.sqrt(c/max);const a=[215,236,223],b=[15,74,45];return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')'}
 
@@ -125,8 +185,9 @@ function fitSeoul(){const b=new kakao.maps.LatLngBounds();seoul.forEach(g=>g.rin
 
 function seoulPanel(){
   const ranked=[...seoul].sort((a,b)=>b.count-a.count),tot=seoul.reduce((a,g)=>a+g.count,0);
-  panel.innerHTML=`<div class="card"><h3>서울 ${fmt(tot)}개 수거함</h3><p class="meta" style="margin:0">지도에서 구를 누르거나 아래에서 고르세요. ◎ 내 위치로 지금 있는 곳을 볼 수 있어요.</p></div>${guideCard(false)}<div class="card"><h3>구별 수거함 수</h3><div class="ranks" style="margin-top:8px">${ranked.map(g=>`<button data-c="${esc(g.code)}"><span>${esc(g.name)}</span><div class="bar" style="width:${g.count/ranked[0].count*100}%"></div></button><span class="num">${g.count?fmt(g.count):'자료 없음'}</span>`).join('')}</div></div>${reportBlock({type:'new'},'새 수거함 제보','자료가 없는 구나 목록에 없는 수거함을 알려주세요.')}`;
-  panel.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>go(b.dataset.c));
+  const have=seoul.filter(g=>g.count).length,empty=seoul.filter(g=>!g.count);
+  panel.innerHTML=`<div class="card"><h3>서울 ${fmt(tot)}개 수거함</h3><p class="meta" style="margin:0">지도에서 구를 누르거나 아래에서 고르세요. ◎ 내 위치로 지금 있는 곳을 볼 수 있어요.</p><p class="meta" style="margin:8px 0 0">25개 구 중 ${have}개 구 자료가 있어요. 수거함마다 언제 확인된 정보인지 표시해요.</p></div>${whereCard()}${guideCard(false)}${altCard()}<div class="card"><h3>구별 수거함 수</h3><div class="ranks" style="margin-top:8px">${ranked.map(g=>`<button data-c="${esc(g.code)}"><span>${esc(g.name)}</span><div class="bar" style="width:${g.count/ranked[0].count*100}%"></div></button><span class="num">${g.count?fmt(g.count)+' <span class="tag">'+esc(ym(g.base))+'</span>':'자료 없음'}</span>`).join('')}</div><p class="note" style="margin-top:8px">숫자 옆은 구청 자료 기준 시점이에요.</p></div>${reportBlock({type:'new'},empty.length?`${empty.map(g=>g.name).join('·')}는 주민 제보로 채워요`:'새 수거함 제보',empty.length?'구청이 공개한 자료가 없는 구예요. 아는 수거함을 알려주시면 확인 후 지도에 올릴게요.':'목록에 없는 수거함을 알려주세요.')}`;
+  panel.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>go(b.dataset.c));bindWhere();
 }
 function reportBlock(o,title,desc){
   const u=formUrl(o);
@@ -141,13 +202,13 @@ async function openGu(code){
   $('#back').onclick=e=>{e.preventDefault();location.hash=''};
   styleGus();clusterer.clear();markers.clear();
   const ms=[];
-  d.bins.forEach(b=>{if(b[1]==null)return;const m=new kakao.maps.Marker({position:new kakao.maps.LatLng(b[1],b[2]),image:IMG,title:b[4]});kakao.maps.event.addListener(m,'click',()=>pick(b[0],false));markers.set(b[0],m);ms.push(m)});
+  d.bins.forEach(b=>{if(b[1]==null)return;const m=new kakao.maps.Marker({position:new kakao.maps.LatLng(b[1],b[2]),image:b[8]==='gone'?IMG_GONE:IMG,title:b[4]});kakao.maps.event.addListener(m,'click',()=>pick(b[0],false));markers.set(b[0],m);ms.push(m)});
   clusterer.addMarkers(ms);
   const bb=d.bbox;map.setBounds(new kakao.maps.LatLngBounds(new kakao.maps.LatLng(bb[1],bb[0]),new kakao.maps.LatLng(bb[3],bb[2])),10,10,10,10);
   guPanel();
 }
 function pick(id,center){
-  if(sel&&markers.get(sel))markers.get(sel).setImage(IMG);
+  if(sel&&markers.get(sel)){const o=cur.bins.find(x=>x[0]===sel);markers.get(sel).setImage(o&&o[8]==='gone'?IMG_GONE:IMG)}
   sel=id;const m=markers.get(id);
   if(m){m.setImage(IMG_SEL);m.setZIndex(10);if(center){map.setLevel(Math.min(map.getLevel(),3));map.panTo(m.getPosition())}}
   guPanel();
@@ -156,15 +217,15 @@ function binCard(b){
   const q=encodeURIComponent('의류수거함 '+b[4]);
   const links=b[1]!=null?`<a class="btn primary" href="https://map.kakao.com/link/to/${q},${b[1]},${b[2]}" target="_blank" rel="noopener">길찾기</a><a class="btn" href="https://map.kakao.com/link/map/${q},${b[1]},${b[2]}" target="_blank" rel="noopener">카카오맵</a>`:`<a class="btn" href="https://map.kakao.com/?q=${encodeURIComponent('서울 '+cur.name+' '+b[4])}" target="_blank" rel="noopener">주소 검색</a>`;
   const u=formUrl({id:b[0],type:'gone',addr:cur.name+' '+b[4]});
-  return `<div class="card"><div class="meta">${esc(b[3])}</div><h3>${esc(b[4])}</h3>${b[5]?`<div class="meta">지번 ${esc(b[5])}</div>`:''}${b[6]?`<div class="meta">위치: ${esc(b[6])}</div>`:''}${b[1]==null?'<div class="meta">원본 주소를 찾지 못해 지도에는 없어요</div>':''}<div class="row">${links}${u?`<a class="btn warn" href="${esc(u)}" target="_blank" rel="noopener">이 수거함 제보</a>`:''}</div></div>`;
+  return `<div class="card"><div class="meta">${esc(b[3])}</div><h3>${esc(b[4])}</h3>${b[5]?`<div class="meta">지번 ${esc(b[5])}</div>`:''}${b[6]?`<div class="meta">위치: ${esc(b[6])}</div>`:''}${b[1]==null?'<div class="meta">원본 주소를 찾지 못해 지도에는 없어요</div>':''}<div>${chk(b)}</div><div class="row">${links}${u?`<a class="btn warn" href="${esc(u)}" target="_blank" rel="noopener">이 수거함 제보</a>`:''}</div></div>`;
 }
 function guPanel(){
   const d=cur,b=sel?d.bins.find(x=>x[0]===sel):null,f=filter.trim();
   const items=d.bins.filter(x=>!f||(x[3]+' '+x[4]+' '+x[5]+' '+x[6]).includes(f));
-  const top=b?binCard(b):(d.bins.length?`<div class="card"><h3>${esc(d.name)} 수거함 ${fmt(d.bins.length)}개</h3><p class="meta" style="margin:0">점을 누르면 주소와 길찾기가 나와요.${d.base?' 자료 기준 '+esc(d.base)+'.':''}</p></div>`:reportBlock({type:'new',addr:d.name},`${esc(d.name)}는 공개 자료가 없어요`,'아는 수거함 위치를 제보해주시면 확인 후 지도에 올릴게요.'));
-  panel.innerHTML=top+guideCard(false)+(d.bins.length?`<div class="card"><input type="search" id="q" placeholder="동, 도로명, 지번으로 찾기" value="${esc(filter)}"><div class="meta" style="margin-top:6px">${fmt(items.length)}개</div><div class="list">${items.slice(0,400).map(x=>`<button class="item${sel===x[0]?' sel':''}" data-id="${esc(x[0])}"><span class="dot${x[1]==null?' off':''}"></span><span>${esc(x[4])}<br><span class="tag">${esc(x[3])}${x[6]?' · '+esc(x[6]):''}</span></span></button>`).join('')}${items.length>400?'<p class="note" style="padding:8px 0">검색어로 좁혀보세요.</p>':''}</div></div>${reportBlock({type:'new',addr:d.name},'목록에 없는 수거함','새로 생긴 수거함을 알려주세요.')}`:'');
+  const top=b?binCard(b):(d.bins.length?`<div class="card"><h3>${esc(d.name)} 수거함 ${fmt(d.bins.length)}개</h3><p class="meta" style="margin:0">점을 누르면 주소와 길찾기, 언제 확인된 정보인지 나와요.${d.base?' 구청 자료 '+esc(d.base)+' 기준.':''}${d.bins.some(x=>x[8]==='gone')?' 회색 점은 없어졌다는 제보가 있는 곳이에요.':''}</p></div>`:reportBlock({type:'new',addr:d.name},`${esc(d.name)}는 공개 자료가 없어요`,'아는 수거함 위치를 제보해주시면 확인 후 지도에 올릴게요.'));
+  panel.innerHTML=top+whereCard()+guideCard(false)+altCard()+(d.bins.length?`<div class="card"><input type="search" id="q" placeholder="동, 도로명, 지번으로 찾기" value="${esc(filter)}"><div class="meta" style="margin-top:6px">${fmt(items.length)}개</div><div class="list">${items.slice(0,400).map(x=>`<button class="item${sel===x[0]?' sel':''}" data-id="${esc(x[0])}"><span class="dot${x[1]==null?' off':x[8]==='gone'?' gone':''}"></span><span>${esc(x[4])}<br><span class="tag">${esc(x[3])}${x[6]?' · '+esc(x[6]):''}</span></span></button>`).join('')}${items.length>400?'<p class="note" style="padding:8px 0">검색어로 좁혀보세요.</p>':''}</div></div>${reportBlock({type:'new',addr:d.name},'목록에 없는 수거함','새로 생긴 수거함을 알려주세요.')}`:'');
   const q=$('#q');if(q)q.oninput=()=>{filter=q.value;const p=q.selectionStart;guPanel();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
-  panel.querySelectorAll('.item').forEach(it=>it.onclick=()=>pick(it.dataset.id,true));
+  panel.querySelectorAll('.item').forEach(it=>it.onclick=()=>pick(it.dataset.id,true));bindWhere();
 }
 
 function locate(){
@@ -193,7 +254,7 @@ function boot(){
     map=new kakao.maps.Map($('#map'),{center:new kakao.maps.LatLng(37.5665,126.978),level:8});
     map.addControl(new kakao.maps.ZoomControl(),kakao.maps.ControlPosition.RIGHT);
     clusterer=new kakao.maps.MarkerClusterer({map,averageCenter:true,minLevel:5,disableClickZoom:false,styles:[{width:'36px',height:'36px',background:'rgba(31,122,77,.85)',borderRadius:'18px',color:'#fff',textAlign:'center',lineHeight:'36px',fontWeight:'700'}]});
-    IMG=dotImg('#1f7a4d',16);IMG_SEL=dotImg('#f2c230',24);
+    IMG=dotImg('#1f7a4d',16);IMG_SEL=dotImg('#f2c230',24);IMG_GONE=dotImg('#9aa79f',14);
     try{seoul=await (await fetch('data/seoul.json')).json()}catch(e){say('지도 자료를 불러오지 못했어요.');return}
     drawGus();route();
     window.addEventListener('hashchange',route);
